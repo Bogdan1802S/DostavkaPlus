@@ -1,55 +1,126 @@
-import { useOutletContext } from "react-router-dom";
-import "./styles/CourierOrders.css";
+import { useState } from "react";
+import { Link, useOutletContext, useParams } from "react-router-dom";
+import { MapPin } from "lucide-react";
+import { interval, date, money } from "../api";
+import { useOrder } from "../useOrder";
+import { Badge, Tel } from "./OrderTracking";
 
-export default function CourierOrders() {
-    const { orders, setOrders, courierOnline, setCourierOnline, setToast } = useOutletContext();
-    const assignedOrders = orders.filter((order) => order.courier === "Иван П." && ["Собирается", "В пути", "Доставлен"].includes(order.status));
-
-    function updateStatus(id, status) {
-        setOrders((current) => current.map((order) => (
-            order.id === id ? { ...order, status, courier: "Иван П." } : order
-        )));
-        setToast(status === "В пути" ? "Доставка начата" : "Клиент уведомлён: заказ доставлен");
-    }
-
-    return (
-        <section className="courier-page">
-            <div className="courier-title-row">
-                <h1 className="page-title">Мои доставки</h1>
-                <label className="line-toggle">
-                    <span>На линии</span>
-                    <input type="checkbox" checked={courierOnline} onChange={(event) => setCourierOnline(event.target.checked)} />
-                    <span className="toggle-track"><span /></span>
-                </label>
-            </div>
-
-            {!courierOnline && <div className="offline-notice">Вы не на линии — новые заказы не будут назначаться.</div>}
-
-            {assignedOrders.map((order) => (
-                <article className="delivery-card card" key={order.id}>
-                    <div className="delivery-card-top">
-                        <h2>Заказ №{order.id}</h2>
-                        <span className={`status-badge ${order.status === "Доставлен" ? "status-done" : "status-active"}`}>
-              {order.status}
-            </span>
-                    </div>
-                    <p className="delivery-address">{order.shortAddress} · {order.time}</p>
-                    <p className="delivery-phone">Телефон клиента: <a href={`tel:${order.phone.replace(/[^\d+]/g, "")}`}>{order.phone}</a></p>
-                    <span className="payment-badge paid">{order.paid ? "Оплачен онлайн" : "Ожидает оплаты онлайн"}
-          </span>
-
-                    <div className="delivery-action">
-                        {order.status === "Собирается" && (
-                            <button className="button button-primary" disabled={!courierOnline} onClick={() => updateStatus(order.id, "В пути")}>Начать доставку</button>
-                        )}
-                        {order.status !== "Доставлен" && <a className="button button-outline route-button" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`}>Маршрут</a>}
-                        {order.status === "В пути" && (
-                            <button className="button button-primary delivered-button" onClick={() => updateStatus(order.id, "Доставлен")}>Доставлено</button>
-                        )}
-                        {order.status === "Доставлен" && <span className="completed-label">Доставка завершена</span>}
-                    </div>
-                </article>
-            ))}
-        </section>
+function Actions({ o, detail }) {
+  const { busy, run } = useOutletContext();
+  const [fallback, setFallback] = useState(false);
+  const address = encodeURIComponent(o.address);
+  function route() {
+    if (!navigator.geolocation) return setFallback(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        window.location.assign(
+          "https://yandex.ru/maps/?rtext=" +
+            coords.latitude +
+            "," +
+            coords.longitude +
+            "~" +
+            address +
+            "&rtt=auto",
+        );
+      },
+      () => setFallback(true),
+      { timeout: 8000 },
     );
+  }
+  const start = o.status === "Собирается";
+  return o.delivered ? (
+    <strong className="success">
+      Доставка завершена · {date(o.delivered)} {o.delivered.slice(11)}
+    </strong>
+  ) : (
+    <div className={detail ? "stack" : "actions"}>
+      {fallback ? (
+        <a
+          target="_blank"
+          rel="noreferrer"
+          href={"https://yandex.ru/maps/?text=" + address}
+        >
+          Геолокация недоступна. Открыть адрес на карте
+        </a>
+      ) : (
+        <button className="outline" onClick={route}>
+          <MapPin />
+          {detail ? "Построить маршрут" : "Маршрут"}
+        </button>
+      )}
+      <button
+        disabled={busy}
+        onClick={() =>
+          run("/orders/" + o.id, { action: start ? "start" : "finish" })
+        }
+      >
+        {start ? "Начать доставку" : "Подтвердить вручение"}
+      </button>
+    </div>
+  );
+}
+
+function Details({ o }) {
+  return (
+    <>
+      <strong>{o.address}</strong>
+      <div>
+        {date(o.day)} · {interval(o.hour)} МСК
+      </div>
+      <div>
+        {o.customer} · <Tel phone={o.phone} />
+      </div>
+      <div className="success">Оплачено онлайн · {money(o.summary.total)}</div>
+    </>
+  );
+}
+export default function CourierOrders() {
+  const { orders } = useOutletContext();
+  const { orderId } = useParams();
+  const o = useOrder();
+  if (orderId)
+    return !o ? (
+      <p>Доставка не найдена</p>
+    ) : (
+      <div className="stack">
+        <Link to="/courier-orders">← Мои доставки</Link>
+        <div className="row">
+          <h1>Доставка №{o.id}</h1>
+          <Badge o={o} />
+        </div>
+        <div className="split">
+          <section className="card stack">
+            <h2>Информация о доставке</h2>
+            <Details o={o} />
+            <div>Комментарий · {o.comment || "Нет"}</div>
+          </section>
+          <section className="card stack">
+            <h2>Действия</h2>
+            <Actions key={o.id} o={o} detail />
+          </section>
+        </div>
+      </div>
+    );
+  return (
+    <>
+      <h1>Мои доставки</h1>
+      <div className="stack">
+        {!orders.length && <p>Нет назначенных доставок</p>}
+        {orders.map((order) => (
+          <article key={order.id} className="card stack">
+            <div className="row">
+              <h2>
+                <Link to={"/courier-orders/" + order.id}>
+                  Заказ №{order.id} →
+                </Link>
+              </h2>
+              <Badge o={order} />
+            </div>
+            <Details o={order} />
+            <Actions o={order} />
+          </article>
+        ))}
+      </div>
+    </>
+  );
 }

@@ -1,105 +1,164 @@
-import { useMemo, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
-import { products } from "../data";
-import { formatRussianPhone, handlePhoneKeyDown, RUSSIAN_PHONE_PATTERN } from "../utils/phone";
-import "./styles/Checkout.css";
-
-function toDateInputValue(date) {
-    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-    return localDate.toISOString().slice(0, 10);
-}
+import { useState, useEffect } from "react";
+import { useNavigate, useOutletContext, Link } from "react-router-dom";
+import { Clock, CreditCard } from "lucide-react";
+import { Phone } from "./Login";
+import { Summary } from "./Cart";
+import { RUSSIAN_PHONE_PATTERN } from "../utils/phone";
+import { api, interval } from "../api";
 
 export default function Checkout() {
-    const { cart, cartTotal, placeOrder, role, orders } = useOutletContext();
-    const navigate = useNavigate();
-    const today = new Date();
-    const maxDay = new Date();
-    maxDay.setDate(today.getDate() + 7);
+  const { cart, user, orders, today, run, busy } = useOutletContext();
+  const navigate = useNavigate();
+  const [address, setAddress] = useState(
+      orders.find((o) => o.payment === "paid")?.address || "",
+    ),
+    [phone, setPhone] = useState(user.phone),
+    [comment, setComment] = useState(""),
+    [day, setDay] = useState(today),
+    [hour, setHour] = useState(""),
+    [slots, setSlots] = useState(null),
+    [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
 
-    const [address, setAddress] = useState("г. Ростов-на-Дону, ул. Садовая, д. 10, кв. 5");
-    const [phone, setPhone] = useState("+7 900 123-45-67");
-    const [date, setDate] = useState(toDateInputValue(today));
-    const [time, setTime] = useState("");
-    const [payment, setPayment] = useState("online");
-    const [comment, setComment] = useState("");
-
-    const items = useMemo(
-        () => cart.map((item) => ({ ...item, product: products.find((product) => product.id === item.productId) })),
-        [cart]
-    );
-    const slots = Array.from({ length: 12 }, (_, index) => `${String(index + 10).padStart(2, "0")}:00–${String(index + 11).padStart(2, "0")}:00`);
-    const selectedDate = new Date(`${date}T00:00:00`).toLocaleDateString("ru-RU");
-    const occupiedSlots = new Set(orders.filter((order) => order.date === selectedDate && !["Доставлен", "Отменён"].includes(order.status)).map((order) => order.time));
-    const validPhone = RUSSIAN_PHONE_PATTERN.test(phone);
-    const canSubmit = Boolean(address.trim() && address.length <= 100 && validPhone && date && time && cart.length);
-
-    function submit(event) {
-        event.preventDefault();
-        if (!canSubmit) return;
-        if (role !== "client") {
-            navigate("/login");
-            return;
-        }
-        placeOrder({ address, phone, date: new Date(`${date}T00:00:00`).toLocaleDateString("ru-RU"), time, payment, comment, total: cartTotal + 150 });
+    async function load() {
+      try {
+        const values = await api("/slots?day=" + day);
+        if (active) setSlots(values);
+      } catch {
+        if (active) setSlots(false);
+      }
     }
-
-    return (
-        <div>
-            <h1 className="page-title">Оформление заказа</h1>
-            <div className="checkout-layout">
-                <form className="checkout-form card" onSubmit={submit}>
-                    <label className="form-field">
-                        <span className="form-label">Адрес доставки</span>
-                        <input className="field" value={address} maxLength={100} onChange={(event) => setAddress(event.target.value)} required />
-                    </label>
-
-                    <div className="checkout-row">
-                        <label className="form-field">
-                            <span className="form-label">Телефон</span>
-                            <input className="field" type="tel" inputMode="tel" autoComplete="tel" value={phone} maxLength={18} placeholder="+7 900 123-45-67" onKeyDown={(event) => handlePhoneKeyDown(event, setPhone)} onChange={(event) => setPhone(formatRussianPhone(event.target.value))} required />
-                            {!validPhone && <span className="error-text">Формат: +7 900 123-45-67</span>}
-                        </label>
-                        <label className="form-field">
-                            <span className="form-label">Дата</span>
-                            <input className="field" type="date" min={toDateInputValue(today)} max={toDateInputValue(maxDay)} value={date} onChange={(event) => setDate(event.target.value)} required />
-                        </label>
-                        <label className="form-field">
-                            <span className="form-label">Время</span>
-                            <select className="select" value={time} onChange={(event) => setTime(event.target.value)} required>
-                                <option value="">Выберите</option>
-                                {slots.map((slot) => <option key={slot} value={slot} disabled={occupiedSlots.has(slot)}>{slot}{occupiedSlots.has(slot) ? " — занято" : ""}</option>)}
-                            </select>
-                        </label>
-                    </div>
-
-                    <fieldset className="payment-fieldset">
-                        <legend className="form-label">Способ оплаты</legend>
-                        <label><input type="radio" name="payment" checked={payment === "online"} onChange={() => setPayment("online")} /> Картой онлайн</label>
-                    </fieldset>
-
-                    <label className="form-field">
-                        <span className="form-label">Комментарий для курьера</span>
-                        <textarea className="textarea" value={comment} maxLength={200} placeholder="Дополнительные пожелания" onChange={(event) => setComment(event.target.value)} />
-                        <span className="character-count">{comment.length}/200</span>
-                    </label>
-                    <p className="checkout-disclaimer">Нажимая кнопку, вы подтверждаете заказ и условия доставки.</p>
-                </form>
-
-                <aside className="checkout-summary card">
-                    <h2>Состав заказа</h2>
-                    {items.map((item) => (
-                        <div className="checkout-item" key={item.productId}>
-                            <span>{item.product?.name} × {item.quantity}</span>
-                            <span>{(item.product?.price || 0) * item.quantity} руб.</span>
-                        </div>
-                    ))}
-                    <div className="checkout-item muted"><span>Доставка</span><span>{cart.length ? "150 руб." : "0 руб."}</span></div>
-                    <div className="checkout-total"><strong>Итого</strong><strong>{cart.length ? cartTotal + 150 : 0} руб.</strong></div>
-                    <button className="button button-primary full-button" onClick={submit} disabled={!canSubmit}>
-                        Подтвердить заказ
-                    </button>
-                </aside>
-            </div>
-        </div>
-    );
+    if (day >= today) load();
+    const timer = setInterval(() => {
+      if (day >= today) load();
+    }, 6000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [day, today]);
+  const missing = [
+    !address.trim() && "адрес",
+    !RUSSIAN_PHONE_PATTERN.test(phone) && "телефон",
+    (!day || day < today) && "дату",
+    !slots?.includes?.(+hour) && "интервал",
+  ].filter(Boolean);
+  if (!cart.items.length)
+    return <Link to="/">Корзина пуста. Вернуться в каталог</Link>;
+  return (
+    <>
+      <h1>Оформление заказа</h1>
+      <form
+        className="split"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!missing.length)
+            run(
+              "/checkout",
+              {
+                address: address.trim(),
+                phone,
+                day,
+                hour: +hour,
+                comment,
+                total: cart.total,
+              },
+              (id) => navigate("/payment/" + id),
+              setError,
+            );
+        }}
+      >
+        <section className="card stack">
+          <label>
+            Адрес доставки
+            <input
+              placeholder="Город, улица, дом, квартира"
+              required
+              maxLength={100}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
+          </label>
+          <div className="pair">
+            <Phone value={phone} onChange={setPhone} />
+            <label>
+              Дата
+              <input
+                type="date"
+                required
+                min={today}
+                value={day}
+                onChange={(e) => {
+                  setSlots(null);
+                  setDay(e.target.value);
+                  setHour("");
+                  setError("");
+                }}
+              />
+            </label>
+          </div>
+          <div className="highlight">
+            <h2>
+              <Clock /> Время доставки
+            </h2>
+            <small>Московское время (UTC+3)</small>
+            <select
+              aria-label="Интервал доставки"
+              value={hour}
+              required
+              onChange={(e) => {
+                setHour(e.target.value);
+                setError("");
+              }}
+            >
+              <option value="">
+                {slots === false
+                  ? "Ошибка загрузки"
+                  : day < today
+                    ? "Укажите дату"
+                    : !slots
+                      ? "Загрузка…"
+                      : slots.length
+                        ? "Выберите интервал"
+                        : "Нет свободных интервалов"}
+              </option>
+              {Array.from({ length: 12 }, (_, i) => 10 + i).map((h) => (
+                <option key={h} disabled={!slots?.includes?.(h)} value={h}>
+                  {interval(h)}
+                  {slots && !slots.includes(h) ? " · недоступно" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+          <label>
+            Комментарий для курьера
+            <textarea
+              rows={4}
+              maxLength={1000}
+              placeholder="Необязательно"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+            <small>{comment.length}/1000</small>
+          </label>
+          <Link to="/cart">← Вернуться в корзину</Link>
+        </section>
+        <Summary bill={cart}>
+          <div className="highlight">
+            <h2>
+              <CreditCard /> Способ оплаты
+            </h2>
+            <label className="inline">
+              <input type="radio" checked readOnly />
+              Картой онлайн
+            </label>
+          </div>
+          {missing.length > 0 && <small>Укажите {missing.join(", ")}</small>}
+          {error && <span role="alert">{error}</span>}
+          <button disabled={busy || !!missing.length}>Подтвердить заказ</button>
+        </Summary>
+      </form>
+    </>
+  );
 }

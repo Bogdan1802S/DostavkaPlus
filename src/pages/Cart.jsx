@@ -1,88 +1,129 @@
 import { useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
-import { products } from "../data";
-import "./styles/Cart.css";
+import { Minus, Plus, X } from "lucide-react";
+import { money, count } from "../api";
 
-const DELIVERY = 150;
-
-export default function Cart() {
-    const { cart, setQuantity, removeFromCart, role } = useOutletContext();
-    const navigate = useNavigate();
-    const [promo, setPromo] = useState("");
-    const [discount, setDiscount] = useState(0);
-
-    const lines = cart.map((item) => ({
-        ...item,
-        product: products.find((product) => product.id === item.productId),
-    })).filter((item) => item.product);
-
-    const subtotal = lines.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-    const total = subtotal ? subtotal + DELIVERY - discount : 0;
-
-    function applyPromo() {
-        if (promo.trim().toUpperCase() === "PLUS10") {
-            setDiscount(Math.round(subtotal * 0.1));
-            setToast("Промокод применён: скидка 10%");
-        } else {
-            setDiscount(0);
-            setToast(promo ? "Промокод не найден" : "Введите промокод");
-        }
-    }
-
-    function checkout() {
-        if (role !== "client") navigate("/login");
-        else navigate("/checkout");
-    }
-
-    return (
-        <div className="cart-page">
-            <section className="cart-products">
-                <h1 className="page-title">Корзина</h1>
-                {lines.length ? lines.map((item) => (
-                    <article className="cart-row card" key={item.productId}>
-                        <div className="cart-thumb">Фото</div>
-                        <div className="cart-item-info">
-                            <strong>{item.product.name}</strong>
-                            <span className="muted">{item.product.price} руб. / {item.product.unit}</span>
-                        </div>
-                        <div className="quantity-control">
-                            <button onClick={() => setQuantity(item.productId, item.quantity - 1)} disabled={item.quantity <= 1} aria-label="Уменьшить количество">−</button>
-                            <strong>{item.quantity}</strong>
-                            <button onClick={() => setQuantity(item.productId, item.quantity + 1)} disabled={item.quantity >= 99} aria-label="Увеличить количество">+</button>
-                        </div>
-                        <strong className="line-total">{item.product.price * item.quantity} руб.</strong>
-                        <button
-                            className="remove-item"
-                            aria-label={`Удалить ${item.product.name}`}
-                            onClick={() => removeFromCart(item.productId)}
-                        >
-                            ×
-                        </button>
-                    </article>
-                )) : (
-                    <div className="empty-cart card">
-                        <p>Корзина пуста.</p>
-                        <Link to="/">Перейти в каталог</Link>
-                    </div>
-                )}
-                <Link className="continue-link" to="/">← Продолжить покупки</Link>
-            </section>
-
-            <aside className="cart-summary card">
-                <h2>Ваш заказ</h2>
-                <div className="summary-line"><span>Товары ({lines.reduce((sum, item) => sum + item.quantity, 0)})</span><span>{subtotal} руб.</span></div>
-                <div className="summary-line"><span>Доставка</span><span>{subtotal ? `${DELIVERY} руб.` : "0 руб."}</span></div>
-                {discount > 0 && <div className="summary-line discount"><span>Скидка</span><span>−{discount} руб.</span></div>}
-                <div className="summary-total"><strong>Итого</strong><strong>{total} руб.</strong></div>
-
-                <div className="promo-row">
-                    <input className="field" value={promo} maxLength={12} placeholder="Промокод" onChange={(event) => setPromo(event.target.value)} />
-                    <button className="button button-outline" onClick={applyPromo}>OK</button>
-                </div>
-                <button className="button button-primary checkout-button" disabled={!lines.length} onClick={checkout}>
-                    Оформить заказ
-                </button>
-            </aside>
+export function Summary({ bill, brief, children }) {
+  return (
+    <section className="card stack">
+      <h2>{brief ? "Ваш заказ" : "Состав заказа"}</h2>
+      {brief ? (
+        <div className="row">
+          Товары ({count(bill)})<span>{money(bill.subtotal)}</span>
         </div>
-    );
+      ) : (
+        bill.items.map((i) => (
+          <div key={i.id} className="row">
+            {i.name} × {i.quantity}
+            <span>{money(i.price * i.quantity)}</span>
+          </div>
+        ))
+      )}
+      {!!bill.discount && (
+        <div className="row success">
+          Скидка {bill.promo}
+          <span>−{money(bill.discount)}</span>
+        </div>
+      )}
+      <div className="row">
+        Доставка<span>{money(bill.fee)}</span>
+      </div>
+      <strong className="row total">
+        Итого<span>{money(bill.total)}</span>
+      </strong>
+      {children}
+    </section>
+  );
+}
+export default function Cart() {
+  const { cart, busy, run, setToast } = useOutletContext();
+  const [code, setCode] = useState(cart.promo);
+  const navigate = useNavigate();
+  const empty = !count(cart);
+  return (
+    <>
+      <h1>Корзина</h1>
+      <div className="split">
+        <section className="stack">
+          {empty && <p>Корзина пуста</p>}
+          {cart.items.map((i) => {
+            const change = (quantity) =>
+              run("/cart", { product: i.id, quantity });
+            return (
+              <article className="card line" key={i.id}>
+                <img src={"/" + i.id + ".jpg"} alt="" />
+                <div>
+                  <strong>{i.name}</strong>
+                  <small>
+                    {money(i.price)} / {i.unit}
+                  </small>
+                </div>
+                <div className="step">
+                  <button
+                    className="plain"
+                    aria-label={"Уменьшить " + i.name}
+                    disabled={busy || i.quantity === 1}
+                    onClick={() => change(i.quantity - 1)}
+                  >
+                    <Minus />
+                  </button>
+                  {i.quantity}
+                  <button
+                    className="plain"
+                    aria-label={"Увеличить " + i.name}
+                    disabled={busy || count(cart) >= 99}
+                    onClick={() => change(i.quantity + 1)}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+                <strong>{money(i.quantity * i.price)}</strong>
+                <button
+                  className="plain"
+                  aria-label={"Удалить " + i.name}
+                  disabled={busy}
+                  onClick={() =>
+                    run("/cart/" + i.id, null, () =>
+                      setToast("Товар удалён из корзины"),
+                    )
+                  }
+                >
+                  <X />
+                </button>
+              </article>
+            );
+          })}
+          <Link to="/">← Продолжить покупки</Link>
+        </section>
+        <Summary brief bill={cart}>
+          <form
+            className="row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run("/promo", { code: code.trim() }, () =>
+                setToast(code ? "Промокод применён" : "Скидка снята"),
+              );
+            }}
+          >
+            <input
+              aria-label="Промокод"
+              placeholder="Промокод"
+              maxLength={12}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+            <button className="outline" disabled={busy || empty}>
+              OK
+            </button>
+          </form>
+          <button
+            disabled={busy || empty}
+            onClick={() => navigate("/checkout")}
+          >
+            Оформить заказ
+          </button>
+        </Summary>
+      </div>
+    </>
+  );
 }

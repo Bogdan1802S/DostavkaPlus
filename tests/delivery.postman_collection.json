@@ -1,0 +1,551 @@
+{
+  "info": {
+    "name": "ДоставкаПлюс",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Каталог",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/state",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Поиск",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/state?search=молоко",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход клиента",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/login",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"client@test.ru\",\"password\":\"Delivery1\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Яблоки",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/cart",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product\":1,\"quantity\":2}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Корзина",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/state",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "const s=pm.response.json(); pm.collectionVariables.set('sum',s.cart.total); const d=new Date(s.today); d.setUTCDate(d.getUTCDate()+1); pm.collectionVariables.set('day',d.toISOString().slice(0,10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Интервалы",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/slots?day={{day}}",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Оформление",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/checkout",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\":\"+7 900 000-00-01\",\"address\":\"Дом 1\",\"day\":\"{{day}}\",\"hour\":18,\"total\":\"{{sum}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "pm.collectionVariables.set('id',pm.response.json())"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Операция",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/state",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "pm.collectionVariables.set('operation',pm.response.json().orders.find(x=>x.id==pm.collectionVariables.get('id')).operation)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Оплата",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/payment/{{id}}",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"operation\":\"{{operation}}\",\"result\":\"paid\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход оператора",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/login",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"operator@test.ru\",\"password\":\"Delivery1\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверка",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/orders/{{id}}",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"check\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Назначение",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/orders/{{id}}",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"assign\",\"courier\":4}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход курьера",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/login",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"courier@test.ru\",\"password\":\"Delivery1\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Старт",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/orders/{{id}}",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"start\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вручение",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/orders/{{id}}",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"finish\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверка результата",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/state",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              "pm.expect(pm.response.json().orders.find(x=>x.id==pm.collectionVariables.get('id')).status).to.eql('Доставлен')"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Выход",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/logout",
+        "header": [
+          {
+            "key": "X-Delivery",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200))",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

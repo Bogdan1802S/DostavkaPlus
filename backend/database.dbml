@@ -1,0 +1,44 @@
+// Физическая модель SQLite и PostgreSQL. Деньги в копейках, время МСК.
+Table users {
+ id integer [pk, increment]
+ email varchar [unique]
+ name varchar
+ phone varchar
+ password varchar [note: 'соль и scrypt']
+ role varchar [note: 'client, courier, operator']
+ cart json [note: 'корзина пользователя, ключ products.id, значение от 1 до 99']
+ promo varchar [note: 'код из конфигурации']
+}
+Table sessions {
+ id varchar [pk]
+ user integer [ref: > users.id]
+ expires integer
+}
+Table products {
+ id integer [pk, increment]
+ category varchar [note: 'категория каталога']
+ name varchar
+ unit varchar
+ price integer
+ stock integer
+}
+Table orders {
+ id integer [pk, increment]
+ client integer [ref: > users.id]
+ courier integer [ref: > users.id, note: 'назначение']
+ phone varchar
+ address varchar
+ comment varchar
+ day varchar
+ hour integer [note: 'начало часового интервала, вместимость SLOT_CAPACITY']
+ created varchar
+ delivered varchar
+ summary json [note: 'позиции с products.id, количеством и ценой, промокод, скидка, доставка, итог']
+ status varchar
+ check varchar
+ payment varchar [note: 'pending, unknown, failed, paid']
+ operation varchar [unique]
+ expires integer
+ history json [note: 'статус, время, ID исполнителя и ID курьера']
+}
+
