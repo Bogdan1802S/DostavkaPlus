@@ -112,7 +112,7 @@ export default function Cart() {
               value={code}
               onChange={(e) => setCode(e.target.value)}
             />
-            <button className="outline" disabled={busy || empty}>
+            <button className="outline promo-submit" disabled={busy || empty}>
               OK
             </button>
           </form>

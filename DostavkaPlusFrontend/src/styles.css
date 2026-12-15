@@ -393,6 +393,15 @@ button[aria-pressed="true"] {
 form.row {
   flex-wrap: nowrap;
 }
+.promo-submit {
+  flex: 0 0 64px;
+  align-self: stretch;
+  padding-inline: 0;
+  white-space: nowrap;
+  border-color: #f5cfb5;
+  color: #d65b00;
+  font-weight: 700;
+}
 .pair > * {
   flex: 1;
   min-width: 0;

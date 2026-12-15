@@ -1,6 +1,6 @@
 # ДоставкаПлюс
 
-В папке DostavkaPlus находятся два самостоятельных Git-проекта. [DostavkaPlusBackend](DostavkaPlusBackend/README.md) обслуживает API и хранит SQLite. [DostavkaPlusFrontend](DostavkaPlusFrontend/README.md) запускает интерфейс React через Vite.
+Фронтенд и бэкенд находятся в одном Git-репозитории. [DostavkaPlusBackend](DostavkaPlusBackend/README.md) обслуживает API и хранит SQLite. [DostavkaPlusFrontend](DostavkaPlusFrontend/README.md) запускает интерфейс React через Vite.
 
 ## Как запустить на Windows
 
