@@ -1,0 +1,9 @@
+**
+!docker_app.py
+!DostavkaPlusBackend/requirements.txt
+!DostavkaPlusBackend/backend/**/*.py
+!DostavkaPlusFrontend/package*.json
+!DostavkaPlusFrontend/index.html
+!DostavkaPlusFrontend/vite.config.js
+!DostavkaPlusFrontend/src/**
+!DostavkaPlusFrontend/public/**
