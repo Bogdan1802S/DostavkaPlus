@@ -41,7 +41,7 @@ docker compose up -d --build
 
 ```powershell
 Set-Location "$HOME\Desktop\DostavkaPlus\DostavkaPlusBackend"
-.\.venv\Scripts\python.exe run.py
+npm start
 ```
 
 Дождитесь сообщения о запуске Uvicorn. Проверить сервер можно на странице [Swagger UI](http://127.0.0.1:8000/docs). Оставьте терминал открытым.
