@@ -6,9 +6,9 @@
 
 | Компонент | Технологии |
 |---|---|
-| Интерфейс | JavaScript, React 19, React Router 7, CSS, Lucide React |
+| Frontend | JavaScript, React 19, React Router 7, CSS, Lucide React |
 | Сборка интерфейса | Node.js 24, npm, Vite 8 |
-| API | Python 3.14 в Docker, FastAPI, Uvicorn, Pydantic |
+| Backend | Python 3.14 в Docker, FastAPI, Uvicorn, Pydantic |
 | Хранение данных | SQLAlchemy, SQLite по умолчанию, PostgreSQL через Psycopg |
 | Отчёты | openpyxl для Excel, ReportLab для PDF |
 | Тестирование | pytest, HTTPX, Playwright |
