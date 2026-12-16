@@ -1,0 +1,7 @@
+{
+  "name": "dostavkaplus-backend",
+  "private": true,
+  "scripts": {
+    "start": ".venv\\Scripts\\python.exe run.py"
+  }
+}

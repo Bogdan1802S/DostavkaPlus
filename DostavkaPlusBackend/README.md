@@ -1,6 +1,6 @@
 # ДоставкаПлюс · Backend
 
-Самостоятельный сервер FastAPI и SQLAlchemy. Для запуска API и тестов pytest достаточно Python 3.14. Node.js нужен только для сквозной проверки с интерфейсом.
+Самостоятельный сервер FastAPI и SQLAlchemy. Для запуска API напрямую и тестов pytest достаточно Python 3.14. Для запуска через npm и сквозной проверки с интерфейсом нужен Node.js с npm.
 
 ## Запуск в PowerShell
 
@@ -13,7 +13,15 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Запуск сервера
+Для запуска на Windows из папки `DostavkaPlusBackend` выполните
+
+```powershell
+npm start
+```
+
+Команда использует Python из локального окружения `.venv`. Устанавливать npm-зависимости в папке бэкенда не нужно. Если порт 8000 занят контейнером проекта, сначала выполните `docker compose down`.
+
+Запуск напрямую без npm
 
 ```powershell
 .\.venv\Scripts\python.exe run.py
